@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Bảng ước tính giá tham khảo — Bcons Aria 3D</title>
+  <!-- ARIA-BANG-GIA -->
+  <style>
+    :root { --navy:#17305e; --brick:#d9482f; --mist:#e8eff6; --slate:#50617f; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f4f7fb; color:#13223b; padding:18px; }
+    .wrap { max-width:720px; margin:0 auto; background:#fff; border-radius:16px; padding:20px 22px; box-shadow:0 12px 32px rgba(23,48,94,.12); }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border-bottom:1px solid #e2eaf3; padding-bottom:12px; margin-bottom:14px; }
+    h1 { margin:0; font-size:20px; color:var(--navy); }
+    .badge { display:inline-block; padding:3px 8px; border-radius:6px; background:#fde8e4; color:#9f2d19; font-size:11px; font-weight:700; margin-bottom:6px; }
+    .close { border:1px solid #d5e0ec; background:var(--mist); color:var(--navy); border-radius:10px; padding:7px 12px; font-weight:700; cursor:pointer; }
+    .note { background:#fff7e0; border:1px solid #f4d478; color:#6b4b00; border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.45; margin-bottom:16px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+    label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:700; color:var(--navy); }
+    input, select { padding:9px 11px; border:1px solid #cfdbe8; border-radius:10px; font-size:14px; background:#f9fbfd; }
+    .kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .kpi { padding:13px 15px; border-radius:12px; background:#f3f7fc; border:1px solid #dce6f2; }
+    .kpi.hi { background:var(--navy); color:#fff; }
+    .kpi span { display:block; font-size:12px; opacity:.82; }
+    .kpi strong { display:block; margin-top:4px; font-size:19px; }
+    @media (max-width:560px) { .grid, .kpis { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <span class="badge">Số liệu giả định minh họa nghiên cứu CLB</span>
+        <h1 id="title">Ước tính giá &amp; dòng tiền tham khảo</h1>
+      </div>
+      <button class="close" id="btnClose" type="button">Đóng ✕</button>
+    </div>
+    <div class="note">
+      Chưa có số liệu bảng giá chính thức từ chủ đầu tư. Công cụ này dùng đơn giá giả định để thành viên câu lạc bộ thực hành tính toán tổng giá trị căn hộ và khoản trả góp ước tính.
+    </div>
+    <div class="grid">
+      <label>Mã căn đang chọn <input id="unit" type="text" value="A.20.13" /></label>
+      <label>Diện tích tim tường (m²)
+        <select id="area">
+          <option value="52.17">Mẫu A — 52,17 m² (2PN 1WC)</option>
+          <option value="57.68">Mẫu B — 57,68 m² (2PN 2WC)</option>
+          <option value="59.05">Mẫu C — 59,05 m² (2PN 2WC)</option>
+          <option value="59.61">Mẫu D — 59,61 m² (2PN 2WC)</option>
+          <option value="66.86" selected>Mẫu E — 66,86 m² (2PN Góc)</option>
+          <option value="66.85">Mẫu F — 66,85 m² (3PN Góc)</option>
+        </select>
+      </label>
+      <label>Đơn giá giả định (triệu đồng/m²) <input id="rate" type="number" min="20" max="120" step="0.5" value="42" /></label>
+      <label>Tỷ lệ vay ngân hàng (%) <input id="loanPct" type="number" min="0" max="80" step="5" value="70" /></label>
+      <label>Thời hạn vay (năm) <input id="years" type="number" min="5" max="35" step="1" value="20" /></label>
+      <label>Lãi suất tham khảo (%/năm) <input id="interest" type="number" min="4" max="16" step="0.2" value="8.5" /></label>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const u = qs.get("unit");
+    if (u) document.getElementById("unit").value = u;
+    const fmtTy = (m) => (m / 1000).toFixed(2).replace(".", ",") + " tỷ đồng";
+    const fmtTr = (m) => m.toFixed(1).replace(".", ",") + " triệu/tháng";
+    function calc() {
+      const unit = document.getElementById("unit").value.trim() || "Căn mẫu";
+      const area = Number(document.getElementById("area").value) || 59;
+      const rate = Math.max(10, Number(document.getElementById("rate").value) || 42);
+      const lp = Math.max(0, Math.min(80, Number(document.getElementById("loanPct").value) || 70)) / 100;
+      const yrs = Math.max(1, Number(document.getElementById("years").value) || 20);
+      const ir = Math.max(0, Number(document.getElementById("interest").value) || 8.5) / 100;
+      const total = area * rate;
+      const own = total * (1 - lp);
+      const loan = total * lp;
+      const n = yrs * 12, r = ir / 12;
+      const monthly = loan <= 0 ? 0 : r === 0 ? loan / n : (loan * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi hi"><span>Tổng giá trị giả định (${unit})</span><strong>${fmtTy(total)}</strong></div>
+        <div class="kpi"><span>Vốn tự có (${Math.round((1 - lp) * 100)}%)</span><strong>${fmtTy(own)}</strong></div>
+        <div class="kpi"><span>Khoản vay (${Math.round(lp * 100)}%)</span><strong>${fmtTy(loan)}</strong></div>
+        <div class="kpi"><span>Trả góp gốc + lãi dự kiến</span><strong>${fmtTr(monthly)}</strong></div>
+      `;
+    }
+    ["unit","area","rate","loanPct","years","interest"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+    document.getElementById("btnClose").addEventListener("click", () => {
+      if (parent && parent !== window) {
+        parent.postMessage({ type: "aria-price-close" }, "*");
+        try { const x = parent.document.querySelector("#price button.x, #price .x"); if (x) x.click(); else parent.document.getElementById("price").hidden = true; } catch {}
+      }
+    });
+    calc();
+  </script>
+</body>
+</html>
